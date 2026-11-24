@@ -1,0 +1,242 @@
+/* Reina Pepiada — página estática: imágenes que llenan todo el espacio */
+
+* { box-sizing: border-box; }
+
+:root {
+  --bg: #0f1113;
+  --fg: #f4f5f0;
+  --muted: #8c9493;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  padding: 2.5rem 1.5rem 3rem;
+}
+
+/* ---------------- imagen principal ---------------- */
+
+#image-stage {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 5.5rem);
+  overflow: hidden;
+}
+
+#image-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+#imgB { display: none; }
+
+/* Ken Burns sutil mientras una foto es la actual */
+.kb {
+  animation: kb 11s ease-in-out infinite both;
+}
+
+@keyframes kb {
+  0%  { transform: translate(0 0) scale(1); }
+  25% { transform: translate(2% -3%) scale(1.06); }
+  50% { transform: translate(-2% 1%) scale(1.13); }
+  75% { transform: translate(3% 2%) scale(1.04); }
+  100%{ transform: translate(0 0) scale(1); }
+}
+
+/* ---------------- controles ---------------- */
+
+#controls {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: rgba(12, 14, 18, 0.5);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 0.6rem 1.15rem;
+}
+
+.btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--fg);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 0.6rem 1.1rem;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+.time {
+  color: var(--muted);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- regalo ---------------- */
+
+#gift-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6rem;
+  background: var(--bg);
+  z-index: 20;
+}
+
+#gift-screen.gone {
+  animation: giftFade 0.7s ease-out both;
+}
+
+@keyframes giftFade {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.gift-box {
+  position: relative;
+  width: min(90vw, 500px);
+  height: min(90vw, 500px);
+  background: #f3ead7;
+  border: 2px solid #b9a988;
+  border-radius: 16px;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: giftPulse 2.4s ease-in-out infinite;
+  overflow: visible;
+}
+
+@keyframes giftPulse {
+  0% { box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45); }
+  50% { box-shadow: 0 22px 58px rgba(0, 0, 0, 0.55); }
+  100% { box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45); }
+}
+
+.gift-box::before, .gift-box::after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  width: 56px;
+  height: 20px;
+  background: #b01c2b;
+  border-radius: 4px;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.25);
+}
+
+.gift-box::before { left: 20%; }
+.gift-box::after { right: 20%; }
+
+.gift-text {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* ---------------- final ---------------- */
+
+#finale {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 8, 12, 0.68);
+  text-align: center;
+  padding: 2.5rem;
+  z-index: 30;
+}
+
+#finale.shown { display: flex; animation: finaleIn 2.6s ease-out both; }
+
+#finale h2 {
+  margin: 0 0 0.75rem;
+  font-size: 2.4rem;
+  font-weight: 650;
+}
+
+.finale-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+@keyframes finaleIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* ---------------- transiciones ---------------- */
+
+.trans-fade { animation: t-fade 0.9s ease-in-out both; }
+@keyframes t-fade { 0% { opacity: 0; } 100% { opacity: 1; } }
+
+.trans-slide-right { animation: t-slide-right 0.8s ease-out both; }
+@keyframes t-slide-right {
+  0% { opacity: 0; transform: translateX(110%); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+.trans-slide-left { animation: t-slide-left 0.8s ease-out both; }
+@keyframes t-slide-left {
+  0% { opacity: 0; transform: translateX(-110%); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+.trans-zoom { animation: t-zoom 0.9s ease-out both; }
+@keyframes t-zoom {
+  0% { opacity: 0; transform: scale(0.42); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.trans-rotate { animation: t-rotate 1.0s ease-out both; }
+@keyframes t-rotate {
+  0% { opacity: 0; transform: rotateY(95deg); }
+  100% { opacity: 1; transform: rotateY(0deg); }
+}
+
+.trans-flip { animation: t-flip 1.0s ease-out both; }
+@keyframes t-flip {
+  0% { opacity: 0; transform: rotateX(95deg); }
+  100% { opacity: 1; transform: rotateX(0deg); }
+}
+
+.trans-blur { animation: t-blur 0.9s ease-out both; }
+@keyframes t-blur {
+  0% { opacity: 0; filter: blur(22px); }
+  100% { opacity: 1; filter: blur(0); }
+}
+
+.trans-pulse { animation: t-pulse 0.8s ease-out both; }
+@keyframes t-pulse {
+  0% { opacity: 0; transform: scale(0.85); }
+  40% { opacity: 1; transform: scale(1.05); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.trans-lift { animation: t-lift 0.8s ease-out both; }
+@keyframes t-lift {
+  0% { opacity: 0; transform: translateY(26px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
