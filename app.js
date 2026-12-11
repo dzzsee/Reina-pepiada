@@ -1,260 +1,265 @@
 (function () {
   "use strict";
 
-  // ===== data =====
-  const lyrics = parseLyrics(document.getElementById("lyrics-raw").textContent);
+  // El audio es un clip de 33.7 s: el trozo 0:37.8–1:11.5 de «Reina Pepiada»,
+  // de «'Toy ahorrando» a «…en la alcancía», cortado justo antes del coro.
+  const AUDIO_SRC = "Assets/Musica/reina-pepiada-clip.mp3";
 
-  const IMAGE_PATHS = [
-    "Assets/Collage/1.jpg",
-    "Assets/Collage/2.jpg",
-    "Assets/Collage/3.jpg",
-    "Assets/Collage/4.jpg",
-    "Assets/Collage/5.jpg",
-    "Assets/Collage/6.jpg",
-    "Assets/Collage/7.jpg",
-    "Assets/Collage/8.jpg",
-    "Assets/Collage/9.jpg",
-    "Assets/Collage/10.jpg",
-    "Assets/Collage/11.jpg"
-  ].filter(isImagePath);
+  // «reina pepiada» no se canta en el clip: va de portada antes de la música.
+  const COVER = { image: "Assets/Collage/1.jpg", text: "Tú, mi reina pepiada" };
+  const COVER_MS = 2000;
 
-  const IMAGE_LABELS = [
-    "reina pepiada",
-    "estoy ahorrando",
-    "pa comprarte el sol",
-    "dias grises",
-    "cambian con tu voz",
-    "veo las nubes color tornasol",
-    "te acurruco dentro un girasol",
-    "tu me endulzas con tu pelo",
-    "y me despego del suelo",
-    "si tus labios estan mas buenos",
-    "los jugos que hace mi abuelo"
+  // Segundo del clip en que empieza cada frase (medido sobre la voz del audio).
+  const TIMELINE = [
+    { time: 0.00, image: "Assets/Collage/2.jpg", text: "'Toy ahorrando" },
+    { time: 1.05, image: "Assets/Collage/3.jpg", text: "pa' comprarte el sol" },
+    { time: 2.70, image: "Assets/Collage/4.jpg", text: "días grises" },
+    { time: 3.25, image: "Assets/Collage/5.jpg", text: "cambian con tu voz" },
+    { time: 4.25, image: "Assets/Collage/6.jpg", text: "Veo las nubes color tornasol" },
+    { time: 6.15, image: "Assets/Collage/7.jpg", text: "te acurruco dentro un girasol" },
+    { time: 8.50, image: "Assets/Collage/8.jpg", text: "Tú me endulzas con tu pelo" },
+    { time: 10.30, image: "Assets/Collage/9.jpg", text: "y me despego del suelo" },
+    { time: 12.45, image: "Assets/Collage/10.jpg", text: "Si tus labios están más buenos" },
+    { time: 14.55, image: "Assets/Collage/11.jpg", text: "que los jugos que hace mi abuelo" },
+    { time: 16.50, image: "Assets/Collage/12.jpg", text: "Hey, tu cuerpo es poesía" },
+    { time: 18.45, image: "Assets/Collage/13.jpg", text: "por tus besos mataría" },
+    { time: 20.50, image: "Assets/Collage/14.jpg", text: "Cuéntame tus fantasías" },
+    { time: 22.50, image: "Assets/Collage/15.jpg", text: "y practiquemos hacer hijos to' el día" },
+    { time: 25.75, image: "Assets/Collage/16.jpg", text: "Confía" },
+    { time: 26.90, image: "Assets/Collage/17.jpg", text: "más nunca tu nevera estará vacía" },
+    { time: 29.45, image: "Assets/Collage/18.jpg", text: "Contigo me siento rico" },
+    { time: 31.15, image: "Assets/Collage/19.jpg", text: "aunque no haya na' en la alcancía" }
   ];
+  const CLIP_S = 33.7; // duración del clip, hasta que el audio diga la suya
 
-  const AUDIO_SRC = encodeURI("Assets/Musica/alvaro-diaz-reina-pepiada-official-video_UKeBseB3.mp3");
+  // La foto empieza a entrar un poco antes de la palabra, para estar completa cuando suena.
+  const LEAD = 0.15;
 
-  // ===== helpers =====
-  function isImagePath(path) {
-    return /\.(jpg|jpeg|png|webp|gif|bmp|tiff?)$/i.test(path);
-  }
+  // Deben coincidir con las clases .trans-* y con --trans-dur de style.css.
+  const TRANSITIONS = ["fade", "slide-right", "slide-left", "zoom", "rotate", "flip", "blur", "pulse", "lift"];
+  const TRANS_MS = 450;
 
-  function parseLyrics(raw) {
-    const out = [];
-    const re = /\[(\d{1,3}):([\d.]+)\](.*)/;
-    String(raw || "")
-      .split(/\r?\n/)
-      .forEach((line) => {
-        const text = line.trim();
-        if (!text) return;
-        const m = text.match(re);
-        if (!m) return;
-        const start = Number(m[1]) * 60 + Number(m[2]);
-        const lyricText = m[3].trim();
-        if (lyricText) out.push({ start, text: lyricText });
-      });
-    out.sort((a, b) => a.start - b.start);
-    return out;
-  }
+  // Los colores de las letras de «REINA PEPIADA» (foto 1), para la barra de progreso.
+  const RAINBOW = ["#1173C6", "#6BCB4A", "#F9D21A", "#E8291C", "#F39317", "#A64CA6", "#5BCBEA"];
 
-  function normalize(text) {
-    const map = {
-      á: "a", é: "e", í: "i", ó: "o", ú: "u", ü: "u", ñ: "n",
-      Á: "a", É: "e", Í: "i", Ó: "o", Ú: "u", Ü: "u", Ñ: "n",
-      ä: "a", ë: "i", ï: "i", ö: "o", à: "a", è: "e", ò: "o", ù: "u",
-      â: "a", ê: "e", î: "i", ô: "o", û: "u", Å: "a", å: "a", Ø: "o", ø: "o",
-      Ä: "a", Ë: "e", Ï: "i", Ö: "o"
-    };
-    let s = String(text || "").toLowerCase();
-    s = s.split("").map((c) => (map[c] || c)).join("");
-    return s.replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
-  }
-
-  function imageScore(imageName, lineText) {
-    const words = normalize(imageName).split(/\s+/).filter((w) => w.length >= 3);
-    const line = normalize(lineText);
-    if (!line || words.length === 0) return 0;
-    let score = 0;
-    words.forEach((w) => { if (line.includes(w)) score += w.length * 2; });
-    if (line.includes(normalize(imageName))) score += 60;
-    return score;
-  }
-
-  function buildTimeline(lyrics, imagePaths) {
-    // Use the phrase displayed in each numbered collage to find its lyric line.
-    const entries = imagePaths
-      .map((path, index) => {
-        const base = path.split("/").pop().replace(/\.[a-z]+$/i, "");
-        const name = normalize(IMAGE_LABELS[index] || base);
-        let line = null;
-        lyrics.forEach((l) => {
-          if (line === null && name && normalize(l.text).includes(name)) {
-            line = l.start;
-          }
-        });
-        if (line === null) {
-          // Si la frase no está exacta, la mejor coincidencia por palabras.
-          let best = null;
-          lyrics.forEach((l) => {
-            const s = imageScore(base, l.text);
-            if (!best || s > best.score) best = { start: l.start, score: s };
-          });
-          line = best ? best.start : Number.MAX_SAFE_INTEGER;
-        }
-        return { path, line, index };
-      })
-      .sort((a, b) => a.line - b.line || a.index - b.index);
-
-    const timeline = [];
-    // Empieza donde empieza la letra: la primera línea de la letra.
-    let t = lyrics.length > 0 ? lyrics[0].start : 0;
-    entries.forEach((e) => {
-      timeline.push({ time: t, image: encodeURI(e.path) });
-      t += 2.5; // una tras otra
-    });
-    return timeline;
-  }
-
-  function getActiveImage(t) {
-    let last = null;
-    timeline.forEach((e) => { if (e.time <= t) last = e.image; });
-    if (!last && timeline.length > 0) last = timeline[0].image;
-    return last;
-  }
-
-  const timeline = buildTimeline(lyrics, IMAGE_PATHS);
-  window.reinaPepiadaTimeline = timeline;
-
-  // ===== transitions =====
-  const TRANSITIONS = [
-    "t-fade",
-    "t-slide-right",
-    "t-slide-left",
-    "t-zoom",
-    "t-rotate",
-    "t-flip",
-    "t-blur",
-    "t-pulse",
-    "t-lift"
-  ];
-
-  const TRANSITION_DUR = {
-    "t-fade": 0.9,
-    "t-slide-right": 0.8,
-    "t-slide-left": 0.8,
-    "t-zoom": 0.9,
-    "t-rotate": 1.0,
-    "t-flip": 1.0,
-    "t-blur": 0.9,
-    "t-pulse": 0.8,
-    "t-lift": 0.8
-  };
-
-  // ===== dom =====
-  const audio = new Audio(AUDIO_SRC);
-  const imgA = document.getElementById("imgA");
-  const imgB = document.getElementById("imgB");
+  const audio = new Audio(encodeURI(AUDIO_SRC));
+  audio.preload = "auto";
+  const imgs = [document.getElementById("imgA"), document.getElementById("imgB")];
   const timeDisplay = document.getElementById("time-display");
+  const progress = document.getElementById("progress");
+  const btnToggle = document.getElementById("btn-toggle");
   const finale = document.getElementById("finale");
-  const btnPlay = document.getElementById("btn-play");
-  const btnPause = document.getElementById("btn-pause");
+  const finaleTitle = finale.querySelector(".finale-title");
+  const btnReplay = document.getElementById("btn-replay");
   const giftScreen = document.getElementById("gift-screen");
 
-  let currentImg = imgA;
-  let currentSrc = null;
+  let front = 0;          // índice de la <img> que está delante
+  let shown = null;       // entrada (portada o frase) que se está mostrando
   let transIdx = 0;
-  let swapTimer = null;
-  let finaleShown = false;
+  let hideTimer = null;
+  let coverTimer = null;  // espera de la portada antes de la música
+  let started = false;    // false mientras se ve la portada
+  let opened = false;
+  let usingKeyboard = false; // el foco solo se mueve solo si se navega con teclado
 
-  // Preload timeline images so switches are immediate.
-  timeline.forEach((e) => {
-    const im = new Image();
-    im.src = e.image;
+  [COVER].concat(TIMELINE).forEach((e) => { new Image().src = encodeURI(e.image); });
+
+  // Un tramo por frase, de ancho proporcional a lo que dura.
+  const segments = TIMELINE.map((e, i) => {
+    const li = document.createElement("li");
+    li.style.setProperty("--c", RAINBOW[i % RAINBOW.length]);
+    progress.appendChild(li);
+    return li;
   });
-
-  function pickTransition() {
-    const t = TRANSITIONS[transIdx % TRANSITIONS.length];
-    transIdx += 1;
-    return t;
+  function sizeSegments() {
+    const total = audio.duration || CLIP_S;
+    segments.forEach((li, i) => {
+      const end = i + 1 < TIMELINE.length ? TIMELINE[i + 1].time : total;
+      li.style.flexGrow = String(Math.max(0.1, end - TIMELINE[i].time));
+    });
   }
+  sizeSegments();
+
+  // Cada letra del final en su <span> para escribirse una a una; las palabras no se parten.
+  (function splitFinale() {
+    const text = finaleTitle.textContent;
+    finaleTitle.setAttribute("aria-label", text);
+    finaleTitle.textContent = "";
+    let n = 0;
+    text.split(" ").forEach((word, w) => {
+      const wordEl = document.createElement("span");
+      wordEl.className = "word";
+      wordEl.setAttribute("aria-hidden", "true");
+      [...word].forEach((ch) => {
+        const l = document.createElement("span");
+        l.className = "letter";
+        l.textContent = ch;
+        l.style.setProperty("--i", String(n));
+        n += 1;
+        wordEl.appendChild(l);
+      });
+      if (w > 0) finaleTitle.appendChild(document.createTextNode(" "));
+      finaleTitle.appendChild(wordEl);
+    });
+  })();
 
   function fmtTime(t) {
     t = Math.max(0, Math.floor(t || 0));
     const m = Math.floor(t / 60);
     const s = t - m * 60;
-    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+    return m + ":" + (s < 10 ? "0" : "") + s;
   }
 
-  function switchImage(src, transitionClass) {
-    if (!src || src === currentSrc) return;
-    currentSrc = src;
-    const next = currentImg === imgA ? imgB : imgA;
-    if (swapTimer) { clearTimeout(swapTimer); swapTimer = null; }
+  function photoAt(t) {
+    let current = TIMELINE[0];
+    TIMELINE.forEach((e) => { if (e.time - LEAD <= t) current = e; });
+    return current;
+  }
+
+  // La foto nueva entra encima de la anterior; la anterior se oculta al acabar la transición.
+  function show(entry, transition) {
+    if (entry === shown) return;
+    shown = entry;
+    const prev = imgs[front];
+    front = 1 - front;
+    const next = imgs[front];
+    clearTimeout(hideTimer);
+    next.src = encodeURI(entry.image);
+    next.alt = entry.text;
+    prev.style.zIndex = "1";
+    next.style.zIndex = "2";
+    next.className = "";
+    void next.offsetWidth; // reinicia la animación aunque se repita la clase
+    next.className = transition ? "trans-" + transition : "kb";
     next.style.display = "block";
-    next.className = "trans-" + transitionClass;
-    next.src = src;
-    next.alt = src.split("/").pop();
-    const finish = () => {
-      if (next !== currentImg && currentSrc === src) {
-        currentImg.style.display = "none";
-        currentImg = next;
-        // Gentle Ken Burns on the new current image.
-        currentImg.className = "kb";
-      }
-    };
-    next.addEventListener("animationend", finish, { once: true });
-    const dur = TRANSITION_DUR[transitionClass] || 0.9;
-    swapTimer = setTimeout(finish, Math.max(300, dur * 1000 + 250));
+    hideTimer = setTimeout(() => {
+      prev.style.display = "none";
+      if (shown === entry) next.className = "kb";
+    }, transition ? TRANS_MS : 0);
+  }
+
+  function updateProgress(t) {
+    const total = audio.duration || CLIP_S;
+    segments.forEach((li, i) => {
+      const startT = TIMELINE[i].time;
+      const end = i + 1 < TIMELINE.length ? TIMELINE[i + 1].time : total;
+      const fill = started ? Math.min(1, Math.max(0, (t - startT) / (end - startT))) : 0;
+      const value = fill.toFixed(3);
+      if (li.style.getPropertyValue("--fill") !== value) li.style.setProperty("--fill", value);
+    });
+  }
+
+  // La portada cuenta como "sonando": el espectáculo ya empezó.
+  function isPlaying() {
+    return (opened && !started && coverTimer !== null) || (started && !audio.paused);
+  }
+
+  function updateToggle() {
+    const playing = isPlaying();
+    btnToggle.dataset.playing = playing ? "true" : "false";
+    btnToggle.setAttribute("aria-label", playing ? "Pausar" : "Reproducir");
+  }
+
+  function frame() {
+    const t = audio.currentTime;
+    if (started) {
+      const entry = photoAt(t);
+      if (entry !== shown) show(entry, TRANSITIONS[transIdx++ % TRANSITIONS.length]);
+    }
+    updateProgress(t);
+    const label = fmtTime(t) + " / " + fmtTime(audio.duration || CLIP_S);
+    if (timeDisplay.textContent !== label) timeDisplay.textContent = label;
+    requestAnimationFrame(frame);
+  }
+
+  function start() {
+    clearTimeout(coverTimer);
+    coverTimer = null;
+    started = true;
+    audio.play().catch(() => {});
+    updateToggle();
+  }
+
+  function playCover() {
+    started = false;
+    transIdx = 0;
+    show(COVER, shown ? "fade" : null);
+    clearTimeout(coverTimer);
+    coverTimer = setTimeout(start, COVER_MS);
+    updateToggle();
+  }
+
+  function openGift(fromKeyboard) {
+    if (opened) return;
+    opened = true;
+    giftScreen.classList.add("gone");
+    setTimeout(() => {
+      giftScreen.hidden = true;
+      if (fromKeyboard === true || usingKeyboard) btnToggle.focus({ preventScroll: true });
+    }, 900);
+    // iOS solo deja sonar el audio si play() se llama dentro del clic: se desbloquea
+    // en silencio ahora y suena de verdad al acabar la portada.
+    audio.muted = true;
+    audio.play().catch(() => {}).finally(() => {
+      audio.muted = false;
+      if (started) return; // ya se pulsó reproducir
+      audio.pause();
+      audio.currentTime = 0;
+      playCover();
+    });
+  }
+
+  function toggle() {
+    if (!started && coverTimer !== null) { // pausa durante la portada
+      clearTimeout(coverTimer);
+      coverTimer = null;
+      updateToggle();
+    } else if (!started) start();
+    else if (audio.paused) audio.play().catch(() => {});
+    else audio.pause();
   }
 
   function showFinale() {
-    if (finaleShown) return;
-    finaleShown = true;
+    finale.hidden = false;
+    finale.classList.remove("shown");
+    void finale.offsetWidth;
     finale.classList.add("shown");
+    if (usingKeyboard) btnReplay.focus({ preventScroll: true });
   }
 
-  function onTick() {
-    const t = audio.currentTime || 0;
-    const img = getActiveImage(t);
-    if (img) switchImage(img, pickTransition());
-    const dur = audio.duration || 0;
-    timeDisplay.textContent = fmtTime(t) + " / " + (dur ? fmtTime(dur) : "--:--");
-    if (lyrics.length && t >= lyrics[lyrics.length - 1].start + 2) showFinale();
+  function replay() {
+    finale.hidden = true;
+    audio.pause();
+    audio.currentTime = 0;
+    playCover();
+    if (usingKeyboard) btnToggle.focus({ preventScroll: true });
   }
 
-  function init() {
-    if (timeline.length > 0) {
-      switchImage(timeline[0].image, "t-fade");
-    } else if (IMAGE_PATHS.length > 0) {
-      imgA.src = IMAGE_PATHS[0];
-      imgA.alt = IMAGE_PATHS[0].split("/").pop();
-      imgA.style.display = "block";
-      currentSrc = imgA.src;
-    }
-    timeDisplay.textContent = fmtTime(0) + " / " + fmtTime(audio.duration || 0);
-    // El navegador pone la música en cuenta al cargar (play se mantiene en los
-    // botones en caso de que la política del navegador lo bloquee).
-    audio.play().catch(() => {});
+  // Sin tocar nada 2.5 s mientras suena, el reproductor se oculta para dejar ver la foto.
+  let idleTimer = null;
+  function wake() {
+    document.body.classList.remove("idle");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      if (isPlaying()) document.body.classList.add("idle");
+    }, 2500);
   }
+  ["pointermove", "pointerdown", "keydown"].forEach((ev) => document.addEventListener(ev, wake, { passive: true }));
+  document.addEventListener("keydown", () => { usingKeyboard = true; });
+  document.addEventListener("pointerdown", () => { usingKeyboard = false; });
 
-  // Gift: first click opens it and the song starts.
-  function openGift() {
-    giftScreen.classList.add("gone");
-    setTimeout(() => { giftScreen.style.display = "none"; }, 800);
-    audio.play().catch(() => {});
-  }
-
-  giftScreen.addEventListener("click", openGift);
-  btnPlay.addEventListener("click", () => { audio.play().catch(() => {}); });
-  btnPause.addEventListener("click", () => { audio.pause(); });
-
-  audio.addEventListener("timeupdate", onTick);
-  audio.addEventListener("ended", showFinale);
-  audio.addEventListener("loadedmetadata", () => {
-    timeDisplay.textContent =
-      fmtTime(audio.currentTime || 0) + " / " + fmtTime(audio.duration || 0);
+  giftScreen.addEventListener("click", () => openGift(false));
+  giftScreen.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openGift(true); }
   });
+  btnToggle.addEventListener("click", toggle);
+  btnReplay.addEventListener("click", replay);
+  ["play", "pause"].forEach((ev) => audio.addEventListener(ev, () => { updateToggle(); wake(); }));
+  audio.addEventListener("loadedmetadata", sizeSegments);
+  audio.addEventListener("ended", () => { updateToggle(); showFinale(); });
 
-  init();
-  setInterval(onTick, 500);
+  show(COVER, null);
+  updateToggle();
+  giftScreen.focus();
+  requestAnimationFrame(frame);
 })();
