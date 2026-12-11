@@ -35,9 +35,9 @@
   // La foto empieza a entrar un poco antes de la palabra, para estar completa cuando suena.
   const LEAD = 0.15;
 
-  // Deben coincidir con las clases .trans-* y con --trans-dur de style.css.
-  const TRANSITIONS = ["fade", "slide-right", "slide-left", "zoom", "rotate", "flip", "blur", "pulse", "lift"];
-  const TRANS_MS = 450;
+  // Deben coincidir con las clases .enter-* y con --trans-dur de style.css.
+  const TRANSITIONS = ["fade", "left", "focus", "right", "rise"];
+  const TRANS_MS = 600;
 
   // Los colores de las letras de «REINA PEPIADA» (foto 1), para la barra de progreso.
   const RAINBOW = ["#1173C6", "#6BCB4A", "#F9D21A", "#E8291C", "#F39317", "#A64CA6", "#5BCBEA"];
@@ -130,12 +130,10 @@
     next.style.zIndex = "2";
     next.className = "";
     void next.offsetWidth; // reinicia la animación aunque se repita la clase
-    next.className = transition ? "trans-" + transition : "kb";
+    // La clase de entrada incluye el zoom lento, así que no se cambia al terminar.
+    next.className = transition ? "enter-" + transition : "kb";
     next.style.display = "block";
-    hideTimer = setTimeout(() => {
-      prev.style.display = "none";
-      if (shown === entry) next.className = "kb";
-    }, transition ? TRANS_MS : 0);
+    hideTimer = setTimeout(() => { prev.style.display = "none"; }, transition ? TRANS_MS : 0);
   }
 
   function updateProgress(t) {
